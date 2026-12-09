@@ -11,14 +11,16 @@ interface Props {
 
 const { locale } = Astro.props;
 const { ui, t } = useI18n(locale);
+const section = villa.storefront?.rules;
+const rules = section ? section.items.map(({ title, text }) => ({ title, text, icon: 'check' as const })) : villa.rules;
 ---
 
 <section id="rules" class="border-t border-line py-[clamp(88px,11vw,150px)]" aria-labelledby="rules-title">
   <div class="wrap">
-    <SectionHeading id="rules-title" eyebrow={ui.sections.rules.eyebrow} title={ui.sections.rules.title} />
+    <SectionHeading id="rules-title" eyebrow={section ? t(section.eyebrow) : ui.sections.rules.eyebrow} title={section ? t(section.title) : ui.sections.rules.title} />
     <ul class="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3" role="list">
       {
-        villa.rules.map((rule) => (
+        rules.map((rule) => (
           <li class="flex gap-5 border-t border-line pt-6">
             <span class="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-accent-ink">
               <Icon name={rule.icon ?? 'check'} size={20} />

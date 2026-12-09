@@ -1,11 +1,10 @@
 ---
-import { Image } from 'astro:assets';
 import { villa } from '../config/index.ts';
 import { useI18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
-import { photo } from '../lib/photos.ts';
 import Icon from './icon.astro';
 import SectionHeading from './section-heading.astro';
+import SectionImage from './section-image.astro';
 
 interface Props {
   locale: Locale;
@@ -14,40 +13,51 @@ interface Props {
 const { locale } = Astro.props;
 const { ui, t } = useI18n(locale);
 const { area, property } = villa;
-const [bigImage, smallImage] = area.images;
-const { latitude, longitude } = property.geo;
+const section = villa.storefront?.area;
+const [bigImage, smallImage] = section?.images
+  ? [section.images[1], section.images[0]]
+  : villa.storefront
+  ? villa.storefront.gallery.items.slice(1, 3).flatMap(({ illustration }) =>
+    illustration ? [{ image: `/products/${illustration.name}.svg`, alt: illustration.alt }] : [])
+  : area?.images ?? [];
+const places = section
+  ? section.items.map((item) => ({ name: t(item.title), text: item.text, kind: undefined, distance: undefined }))
+  : area?.places ?? [];
+const geo = property.geo;
 // A plain link to OpenStreetMap: no embedded map, so no third-party request or cookie on the page.
-const mapUrl = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=13/${latitude}/${longitude}`;
+const mapUrl = !section && geo
+  ? `https://www.openstreetmap.org/?mlat=${geo.latitude}&mlon=${geo.longitude}#map=13/${geo.latitude}/${geo.longitude}`
+  : undefined;
 ---
 
 <section id="area" class="border-t border-line py-[clamp(88px,11vw,150px)]" aria-labelledby="area-title">
   <div class="wrap grid gap-14 lg:grid-cols-12 lg:gap-12">
     <div class="lg:col-span-5">
-      <SectionHeading id="area-title" eyebrow={ui.area.eyebrow} title={t(area.title)} intro={t(area.intro)}>
-        <a href={mapUrl} class="btn btn-ghost mt-8" rel="noopener" target="_blank">
+      <SectionHeading id="area-title" eyebrow={section ? t(section.eyebrow) : ui.area.eyebrow} title={t(section?.title ?? area?.title)} intro={t(section?.intro ?? area?.intro)}>
+        {mapUrl && <a href={mapUrl} class="btn btn-ghost mt-8" rel="noopener" target="_blank">
           <Icon name="pin" size={18} />
           {ui.area.openMap}
-        </a>
+        </a>}
       </SectionHeading>
-      <Image
-        src={photo(smallImage.image)}
+      {smallImage && <SectionImage
+        image={smallImage.image}
         alt={t(smallImage.alt)}
         widths={[360, 540, 720, 960]}
         sizes="(min-width: 1024px) 34vw, 92vw"
-        class="mt-12 aspect-[4/3] w-full rounded-[18px] object-cover lg:aspect-[4/5]"
-      />
+        class={`mt-12 w-full rounded-[18px] object-cover ${section?.images ? 'aspect-[4/5]' : 'aspect-[4/3] lg:aspect-[4/5]'}`}
+      />}
     </div>
     <div class="lg:col-span-7">
-      <Image
-        src={photo(bigImage.image)}
+      {bigImage && <SectionImage
+        image={bigImage.image}
         alt={t(bigImage.alt)}
         widths={[540, 720, 960, 1280, 1600]}
         sizes="(min-width: 1024px) 52vw, 92vw"
-        class="aspect-[3/2] w-full rounded-[20px] object-cover"
-      />
+        class={`${section?.images ? 'aspect-square' : 'aspect-[3/2]'} w-full rounded-[20px] object-cover`}
+      />}
       <ul class="mt-10 border-t border-line-strong" role="list">
         {
-          area.places.map((p) => (
+          places.map((p) => (
             <li class="grid grid-cols-[1fr_auto] items-baseline gap-x-6 border-b border-line py-[18px]">
               <div>
                 <span class="font-serif text-[24px] leading-[1.15]">{p.name}</span>

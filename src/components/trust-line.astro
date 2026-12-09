@@ -16,7 +16,11 @@ const facts = [ui.trust.bedrooms(capacity.bedrooms), ui.trust.guests(capacity.gu
 const reviewsHref = villa.sections.reviews ? '#reviews' : undefined;
 ---
 
-<ul class="trust" role="list">
+{villa.storefront ? (
+  <ul class="trust" role="list">
+    {villa.storefront.trust.map((item) => <li>{t(item)}</li>)}
+  </ul>
+) : <ul class="trust" role="list">
   {
     villa.rating && (
       <li>
@@ -29,7 +33,7 @@ const reviewsHref = villa.sections.reviews ? '#reviews' : undefined;
   <li>{ui.trust.from} <b>{money(fromPrice)} {ui.trust.perNight}</b></li>
   <li>{facts}</li>
   <li>{ui.trust.noFees}</li>
-</ul>
+</ul>}
 
 <style>
   .trust {

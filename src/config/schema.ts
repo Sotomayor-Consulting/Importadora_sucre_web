@@ -27,6 +27,7 @@ const photo = z
   );
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be a 6-digit hex colour like "#B85C38"');
+const defaultFontFamily = "'Montserrat', 'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be a date written YYYY-MM-DD');
 const isoMonth = z.string().regex(/^\d{4}-\d{2}$/, 'must be a month written YYYY-MM');
@@ -157,6 +158,29 @@ const feedSchema = z.object({
   url: text,
 });
 
+const storefrontSection = z.object({
+  navLabel: localizedSchema.optional(),
+  eyebrow: localizedSchema,
+  title: localizedSchema,
+  intro: localizedSchema.optional(),
+  items: z.array(z.object({
+    title: localizedSchema,
+    text: localizedSchema,
+    reference: localizedSchema.optional(),
+    photo: z.object({ image: photo, alt: localizedSchema }).optional(),
+    illustration: z.object({
+      name: z.enum(['plotter-paper', 'textile-ink', 'textile-spray']),
+      alt: localizedSchema,
+    }).optional(),
+  })).min(1),
+});
+const storefrontSectionWithPhotos = storefrontSection.extend({
+  images: z.tuple([
+    z.object({ image: photo, alt: localizedSchema }),
+    z.object({ image: photo, alt: localizedSchema }),
+  ]).optional(),
+});
+
 export const villaSchema = z.object({
   site: z.object({
     /** Public address of the site, without trailing slash. Used for canonical links, sitemap and sharing. */
@@ -229,18 +253,18 @@ export const villaSchema = z.object({
           background: '#F1EDE6',
           surface: '#FFFFFF',
           text: '#1E1B18',
-          accent: '#B85C38',
+          accent: '#00214e',
           heroAccent: '#F3C7A8',
         }),
       fonts: z
         .object({
           /** CSS font-family of titles. The font files are imported in src/styles/fonts.css. */
-          heading: text.default("'Cormorant Garamond', 'Times New Roman', serif"),
-          body: text.default("'Inter', system-ui, sans-serif"),
+          heading: text.default(defaultFontFamily),
+          body: text.default(defaultFontFamily),
         })
         .default({
-          heading: "'Cormorant Garamond', 'Times New Roman', serif",
-          body: "'Inter', system-ui, sans-serif",
+          heading: defaultFontFamily,
+          body: defaultFontFamily,
         }),
     })
     .default({
@@ -248,12 +272,12 @@ export const villaSchema = z.object({
         background: '#F1EDE6',
         surface: '#FFFFFF',
         text: '#1E1B18',
-        accent: '#B85C38',
+        accent: '#00214e',
         heroAccent: '#F3C7A8',
       },
       fonts: {
-        heading: "'Cormorant Garamond', 'Times New Roman', serif",
-        body: "'Inter', system-ui, sans-serif",
+        heading: defaultFontFamily,
+        body: defaultFontFamily,
       },
     }),
 
@@ -273,7 +297,7 @@ export const villaSchema = z.object({
       'House',
       'Villa',
       'VacationRental',
-    ]),
+    ]).default('VacationRental'),
     tagline: localizedSchema,
     address: z.object({
       street: text,
@@ -282,8 +306,8 @@ export const villaSchema = z.object({
       region: text,
       /** ISO 3166-1 alpha-2 code, e.g. FR, IT, ES. */
       country: z.string().regex(/^[A-Z]{2}$/),
-    }),
-    geo: z.object({ latitude: coordinate(-90, 90), longitude: coordinate(-180, 180) }),
+    }).optional(),
+    geo: z.object({ latitude: coordinate(-90, 90), longitude: coordinate(-180, 180) }).optional(),
     /** IANA time zone of the property, used to read iCal dates. */
     timeZone: text.default('Europe/Paris'),
     currency: z.string().regex(/^[A-Z]{3}$/).default('EUR'),
@@ -301,23 +325,23 @@ export const villaSchema = z.object({
           }),
         )
         .default([]),
-    }),
-    checkIn: clockTime,
-    checkOut: clockTime,
+    }).default({ guests: 1, bedrooms: 0, bathrooms: 0, beds: [] }),
+    checkIn: clockTime.default('16:00'),
+    checkOut: clockTime.default('10:00'),
     /** Tourist rental registration number (France: loi Le Meur), shown in the footer. Leave empty if none. */
     registrationNumber: z.string().default(''),
   }),
 
   contact: z.object({
-    hostName: text,
-    email: z.email(),
+    hostName: z.string().default(''),
+    email: z.email().or(z.literal('')).default(''),
     /** Phone number as shown on the site, e.g. "+33 6 12 34 56 78". */
     phone: z.string().default(''),
     /** WhatsApp number in international format, digits only, e.g. "33612345678". Empty hides WhatsApp. */
     whatsapp: z.string().regex(/^\d{8,15}$|^$/, 'digits only, with country code, e.g. 33612345678').default(''),
     /** Languages the host speaks (BCP 47, e.g. "fr-FR"). */
     hostLanguages: z.array(z.string()).default([]),
-    responseTime: localizedSchema,
+    responseTime: localizedSchema.default({}),
   }),
 
   booking: z.object({
@@ -325,7 +349,7 @@ export const villaSchema = z.object({
     provider: z.enum(['web3forms', 'formspree', 'none']).default('none'),
     /** Web3Forms access key or Formspree form ID. Both are public by design. */
     key: z.string().default(''),
-  }),
+  }).default({ provider: 'none', key: '' }),
 
   calendar: z
     .object({
@@ -345,7 +369,7 @@ export const villaSchema = z.object({
     title: localizedSchema,
     description: localizedSchema,
     /** Photo used when the page is shared (WhatsApp, Facebook...). */
-    shareImage: photo,
+    shareImage: photo.optional(),
     /**
      * Put reviews and the rating in Google structured data. Google forbids marking up ratings copied
      * from other websites (Airbnb, Booking...): only reviews with source "direct" are ever included.
@@ -354,8 +378,10 @@ export const villaSchema = z.object({
   }),
 
   hero: z.object({
-    image: photo,
-    imageAlt: localizedSchema,
+    image: photo.optional(),
+    imageAlt: localizedSchema.optional(),
+    /** Decorative background video in src/assets/videos/. */
+    video: z.string().regex(/^[A-Za-z0-9_-]+\.mp4$/i, 'must be an MP4 file name from src/assets/videos/').optional(),
     /** Small line above the title. */
     eyebrow: localizedSchema,
     /** Big title. Wrap a word in *stars* to set it in italics; a line break starts a new line. */
@@ -375,9 +401,11 @@ export const villaSchema = z.object({
 
   house: z.object({
     navLabel: localizedSchema,
+    eyebrow: localizedSchema.optional(),
     title: localizedSchema,
     intro: localizedSchema,
-    images: z.tuple([photo, photo]),
+    images: z.tuple([photo, photo]).optional(),
+    imageAlts: z.tuple([localizedSchema, localizedSchema]).optional(),
     highlights: z.array(z.object({ title: localizedSchema, text: localizedSchema })).min(1).max(6),
     facts: z.array(z.object({ value: localizedSchema, label: localizedSchema })).max(6).default([]),
   }),
@@ -391,7 +419,7 @@ export const villaSchema = z.object({
         category: z.enum(['common', 'bedroom', 'bathroom', 'kitchen', 'outdoor', 'pool', 'surroundings']),
       }),
     )
-    .min(1),
+    .default([]),
 
   bedrooms: z
     .object({
@@ -438,7 +466,7 @@ export const villaSchema = z.object({
         }),
       )
       .default([]),
-  }),
+  }).optional(),
 
   rates: z.object({
     intro: localizedSchema.optional(),
@@ -447,11 +475,31 @@ export const villaSchema = z.object({
     /** Tourist tax, in words (amount, who pays, when). */
     touristTax: localizedSchema,
     payment: localizedSchema,
-  }),
+  }).default({ seasons: [], extras: [], touristTax: {}, payment: {} }),
 
   reviews: z.array(reviewSchema).default([]),
 
   faq: z.array(z.object({ question: localizedSchema, answer: localizedSchema })).default([]),
+
+  storefront: z.object({
+    trust: z.array(localizedSchema).min(1),
+    gallery: storefrontSection,
+    bedrooms: storefrontSectionWithPhotos,
+    amenities: storefrontSection,
+    area: storefrontSectionWithPhotos,
+    rates: storefrontSection,
+    reviews: storefrontSection,
+    availability: storefrontSection,
+    rules: storefrontSection,
+    quote: z.object({
+      navLabel: localizedSchema,
+      eyebrow: localizedSchema,
+      title: localizedSchema,
+      intro: localizedSchema,
+      unavailable: localizedSchema,
+      subject: localizedSchema,
+    }),
+  }).optional(),
 
   rules: z.array(z.object({ title: localizedSchema, text: localizedSchema, icon: icon.optional() })).default([]),
 
@@ -468,7 +516,7 @@ export const villaSchema = z.object({
     /** Company number (SIRET, VAT...). Empty if none. */
     companyId: z.string().default(''),
     publicationDirector: z.string().default(''),
-    hostingProvider: z.object({ name: text, address: text, website: z.url() }),
+    hostingProvider: z.object({ name: text, address: text, website: z.url() }).optional(),
     /** Last update date of the privacy notice, YYYY-MM-DD. */
     updated: isoDate,
   }),

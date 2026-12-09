@@ -1,10 +1,9 @@
 ---
-import { Image } from 'astro:assets';
 import { villa } from '../config/index.ts';
 import { useI18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
-import { photo } from '../lib/photos.ts';
 import SectionHeading from './section-heading.astro';
+import SectionImage from './section-image.astro';
 
 interface Props {
   locale: Locale;
@@ -13,14 +12,20 @@ interface Props {
 const { locale } = Astro.props;
 const { ui, t } = useI18n(locale);
 const { house } = villa;
-const [mainImage, sideImage] = house.images;
-const altFor = (file: string) => t(villa.gallery.find((g) => g.image === file)?.alt) || villa.property.name;
+const images = villa.storefront && !house.images
+  ? villa.storefront.gallery.items.slice(0, 2).flatMap(({ illustration }) =>
+    illustration ? [{ image: `/products/${illustration.name}.svg`, alt: t(illustration.alt) }] : [])
+  : (house.images ?? []).map((image, index) => ({
+      image,
+      alt: t(house.imageAlts?.[index] ?? villa.gallery.find((item) => item.image === image)?.alt) || villa.property.name,
+    }));
+const [mainImage, sideImage] = images;
 ---
 
 <section id="house" class="wrap py-[clamp(88px,11vw,150px)]" aria-labelledby="house-title">
   <div class="grid gap-14 lg:grid-cols-12 lg:gap-10">
-    <div class="lg:col-span-5 lg:pt-6">
-      <SectionHeading id="house-title" eyebrow={ui.house.eyebrow} title={t(house.title)} />
+    <div class:list={['lg:pt-6', mainImage && sideImage ? 'lg:col-span-5' : 'lg:col-span-12']}>
+      <SectionHeading id="house-title" eyebrow={house.eyebrow ? t(house.eyebrow) : ui.house.eyebrow} title={t(house.title)} />
       <p class="mt-8 max-w-[520px] font-serif text-[23px] leading-[1.45] text-ink/90">{t(house.intro)}</p>
       {
         house.facts.length > 0 && (
@@ -35,27 +40,27 @@ const altFor = (file: string) => t(villa.gallery.find((g) => g.image === file)?.
         )
       }
     </div>
-    <div class="relative lg:col-span-7">
+    {mainImage && sideImage && <div class="relative lg:col-span-7">
       <div class="grid grid-cols-12 items-end gap-3 sm:gap-4">
-        <Image
-          src={photo(mainImage)}
-          alt={altFor(mainImage)}
+        <SectionImage
+          image={mainImage.image}
+          alt={mainImage.alt}
           widths={[480, 720, 960, 1280]}
           sizes="(min-width: 1024px) 40vw, 66vw"
           class="col-span-8 aspect-[4/5] w-full rounded-[20px] object-cover"
         />
-        <Image
-          src={photo(sideImage)}
-          alt={altFor(sideImage)}
+        <SectionImage
+          image={sideImage.image}
+          alt={sideImage.alt}
           widths={[360, 540, 720]}
           sizes="(min-width: 1024px) 20vw, 33vw"
           class="col-span-4 mb-[18%] aspect-[3/4] w-full rounded-[18px] object-cover"
         />
       </div>
-    </div>
+    </div>}
   </div>
 
-  <ol class="mt-[clamp(64px,8vw,110px)] grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+  <ol class:list={['mt-[clamp(64px,8vw,110px)] grid gap-x-10 gap-y-12 sm:grid-cols-2', house.highlights.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4']}>
     {
       house.highlights.map((h, i) => (
         <li class="border-t border-line-strong pt-6">

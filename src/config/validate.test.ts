@@ -6,6 +6,13 @@ import { localizedSchema } from './schema.ts';
 import { findMissingTranslations, listPhotoReferences, validateVilla, VillaConfigError } from './validate.ts';
 
 const allPhotos = [
+  'onlipaper.jpeg',
+  'papelOnly.jpeg',
+  'tintaOnly.jpeg',
+  'sprayOnly.jpeg',
+  'productos-general.jpeg',
+  'chicav1.jpeg',
+  'fondo_portada.png',
   'hero.jpg',
   'pool.jpg',
   'terrace.jpg',
@@ -35,8 +42,8 @@ const problemsOf = (input: unknown): string => {
 describe('villa config', () => {
   it('accepts the shipped config and fills the defaults', () => {
     const { villa } = validateVilla(demo, options);
-    expect(villa.property.name).toBe('Villa Calanque');
-    expect(villa.languages.active).toEqual(demo.languages.active);
+    expect(villa.property.name).toBe('Importadora Sucre');
+    expect(villa.languages).toMatchObject({ default: 'es', active: ['es', 'en'] });
     expect(villa.sections.faq).toBe(true);
   });
 
@@ -44,9 +51,8 @@ describe('villa config', () => {
     const { warnings } = validateVilla(demo, options);
     expect(warnings).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('booking.key is empty'),
-        expect.stringContaining('site.url is still "https://villa-calanque.example.com"'),
-        expect.stringContaining('legal.publisherName, legal.publisherAddress, legal.publicationDirector empty'),
+        expect.stringContaining('site.url is still "https://importadora-sucre.example.com"'),
+        expect.stringContaining('legal.publisherAddress, legal.publicationDirector empty'),
       ]),
     );
   });
@@ -65,7 +71,7 @@ describe('villa config', () => {
   });
 
   it('finds a photo whatever the case of its name on disk', () => {
-    const upper = allPhotos.map((f) => f.replace('.jpg', '.JPG'));
+    const upper = allPhotos.map((f) => f.toUpperCase());
     expect(() => validateVilla(demo, { ...options, availablePhotos: upper })).not.toThrow();
   });
 
@@ -84,7 +90,7 @@ describe('villa config', () => {
   it('keeps a coordinate written as a string with its final 0', () => {
     const fixed = clone(demo);
     fixed.property.geo = { latitude: '43.22130', longitude: 6.63457 };
-    expect(validateVilla(fixed, options).villa.property.geo.latitude).toBe('43.22130');
+    expect(validateVilla(fixed, options).villa.property.geo?.latitude).toBe('43.22130');
   });
 
   it('refuses a time zone name that does not exist', () => {
@@ -124,16 +130,23 @@ describe('villa config', () => {
   });
 
   it('knows every photo the config uses', () => {
-    const { villa } = validateVilla(demo, options);
+    const config = clone(demo);
+    config.hero.image = 'hero.jpg';
+    config.hero.imageAlt = { es: 'Portada', en: 'Cover' };
+    config.house.images = ['living.jpg', 'terrace.jpg'];
+    const { villa } = validateVilla(config, options);
     const files = new Set(listPhotoReferences(villa).map((r) => r.file));
-    for (const file of files) expect(allPhotos).toContain(file);
+    expect(files).toEqual(new Set([
+      'hero.jpg', 'living.jpg', 'terrace.jpg', 'papelOnly.jpeg', 'tintaOnly.jpeg', 'sprayOnly.jpeg',
+      'onlipaper.jpeg', 'productos-general.jpeg', 'chicav1.jpeg',
+    ]));
   });
 
   it('lets an overlay replace values without touching the rest', () => {
     const merged = applyOverlay(demo, { legal: { noticeUrl: 'https://agency.example/legal' }, calendar: { feeds: [] } });
     const { villa, warnings } = validateVilla(merged, options);
     expect(villa.legal.noticeUrl).toBe('https://agency.example/legal');
-    expect(villa.legal.hostingProvider.name).toBe('Cloudflare, Inc.');
+    expect(villa.legal.publisherName).toBe(demo.legal.publisherName);
     expect(warnings.some((w) => w.includes('legal.publisherName'))).toBe(false);
   });
 });

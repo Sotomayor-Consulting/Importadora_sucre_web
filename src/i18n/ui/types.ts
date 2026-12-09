@@ -9,6 +9,7 @@ export interface SectionTitle {
 
 export interface UiStrings {
   skipToContent: string;
+  heroVideo: { play: string; pause: string };
   nav: {
     gallery: string;
     rates: string;

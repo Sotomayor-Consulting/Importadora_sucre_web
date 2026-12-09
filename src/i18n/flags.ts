@@ -14,6 +14,7 @@ export const DEFAULT_FLAGS: Record<Locale, FlagCode> = {
   en: 'gb',
   it: 'it',
   de: 'de',
+  es: 'es',
 };
 
 export function flagFor(locale: Locale, overrides: Partial<Record<Locale, FlagCode>> = {}): FlagCode {

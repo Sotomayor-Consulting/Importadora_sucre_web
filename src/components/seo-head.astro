@@ -16,8 +16,9 @@ interface Props {
 const { locale, page, title, description, noindex = false } = Astro.props;
 const canonical = pageUrl(locale, linkablePage(page));
 const active = villa.languages.active;
-const share = await getImage({ src: photo(villa.seo.shareImage), width: 1200, height: 630, format: 'jpg', quality: 80 });
-const shareUrl = new URL(share.src, villa.site.url).toString();
+const share = villa.seo.shareImage
+  ? await getImage({ src: photo(villa.seo.shareImage), width: 1200, height: 630, format: 'jpg', quality: 80 })
+  : undefined;
 
 ---
 
@@ -41,10 +42,12 @@ const shareUrl = new URL(share.src, villa.site.url).toString();
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
-<meta property="og:image" content={shareUrl} />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
+{share && <>
+  <meta property="og:image" content={new URL(share.src, villa.site.url).toString()} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+</>}
 <meta property="og:locale" content={LOCALE_META[locale].ogLocale} />
 {active.filter((l) => l !== locale).map((l) => <meta property="og:locale:alternate" content={LOCALE_META[l].ogLocale} />)}
-<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:card" content={share ? 'summary_large_image' : 'summary'} />
 

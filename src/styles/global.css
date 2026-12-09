@@ -9,10 +9,10 @@
   --rt-bg: #f1ede6;
   --rt-surface: #ffffff;
   --rt-text: #1e1b18;
-  --rt-accent: #b85c38;
+  --rt-accent: #00214e;
   --rt-hero-accent: #f3c7a8;
-  --rt-font-heading: 'Cormorant Garamond', 'Times New Roman', serif;
-  --rt-font-body: 'Inter', system-ui, sans-serif;
+  --rt-font-heading: 'Montserrat', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --rt-font-body: 'Montserrat', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 
   --rt-muted: color-mix(in oklab, var(--rt-text) 74%, var(--rt-bg));
   --rt-line: color-mix(in oklab, var(--rt-text) 13%, var(--rt-bg));
@@ -77,7 +77,7 @@
   h2,
   h3 {
     font-family: var(--rt-font-heading);
-    font-weight: 400;
+    font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.005em;
     text-wrap: balance;

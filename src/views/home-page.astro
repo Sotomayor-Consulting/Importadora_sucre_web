@@ -26,18 +26,19 @@ interface Props {
 const { locale } = Astro.props;
 const { t } = useI18n(locale);
 const s = villa.sections;
+const { storefront } = villa;
 ---
 
 <BaseLayout locale={locale} page="home" title={t(villa.seo.title)} description={t(villa.seo.description)}>
   <Hero locale={locale} />
   {s.house && <HouseSection locale={locale} />}
-  {s.gallery && <GallerySection locale={locale} />}
-  {s.bedrooms && villa.bedrooms.rooms.length > 0 && <BedroomsSection locale={locale} />}
-  {s.amenities && villa.amenities.length > 0 && <AmenitiesSection locale={locale} />}
+  {s.gallery && (storefront || villa.gallery.length > 0) && <GallerySection locale={locale} />}
+  {s.bedrooms && (storefront || villa.bedrooms.rooms.length > 0) && <BedroomsSection locale={locale} />}
+  {s.amenities && (storefront || villa.amenities.length > 0) && <AmenitiesSection locale={locale} />}
   {s.area && <AreaSection locale={locale} />}
   {s.rates && <RatesSection locale={locale} />}
-  {s.reviews && villa.reviews.length > 0 && <ReviewsSection locale={locale} />}
+  {s.reviews && (storefront || villa.reviews.length > 0) && <ReviewsSection locale={locale} />}
   {s.booking && <BookingForm locale={locale} />}
   {s.faq && villa.faq.length > 0 && <FaqSection locale={locale} />}
-  {s.rules && villa.rules.length > 0 && <RulesSection locale={locale} />}
+  {s.rules && (storefront || villa.rules.length > 0) && <RulesSection locale={locale} />}
 </BaseLayout>

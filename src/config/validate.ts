@@ -36,12 +36,21 @@ export function findMissingTranslations(value: unknown, active: readonly Locale[
 /** Every photo file name the config points to, with where it is used. */
 export function listPhotoReferences(villa: Villa): { file: string; path: string }[] {
   return [
-    { file: villa.hero.image, path: 'hero.image' },
-    { file: villa.seo.shareImage, path: 'seo.shareImage' },
-    ...villa.house.images.map((file, i) => ({ file, path: `house.images[${i}]` })),
+    ...(villa.hero.image ? [{ file: villa.hero.image, path: 'hero.image' }] : []),
+    ...(villa.seo.shareImage ? [{ file: villa.seo.shareImage, path: 'seo.shareImage' }] : []),
+    ...(villa.house.images ?? []).map((file, i) => ({ file, path: `house.images[${i}]` })),
     ...villa.gallery.map((g, i) => ({ file: g.image, path: `gallery[${i}].image` })),
+    ...(villa.storefront?.gallery.items ?? []).flatMap((item, i) =>
+      item.photo ? [{ file: item.photo.image, path: `storefront.gallery.items[${i}].photo.image` }] : [],
+    ),
+    ...(['bedrooms', 'area'] as const).flatMap((section) =>
+      (villa.storefront?.[section].images ?? []).map(({ image }, i) => ({
+        file: image,
+        path: `storefront.${section}.images[${i}].image`,
+      })),
+    ),
     ...villa.bedrooms.images.map((b, i) => ({ file: b.image, path: `bedrooms.images[${i}].image` })),
-    ...villa.area.images.map((img, i) => ({ file: img.image, path: `area.images[${i}].image` })),
+    ...(villa.area?.images ?? []).map((img, i) => ({ file: img.image, path: `area.images[${i}].image` })),
   ];
 }
 
@@ -70,6 +79,15 @@ export function validateVilla(input: unknown, options: ValidateOptions): Validat
 
   const active = villa.languages.active;
   problems.push(...findMissingTranslations(villa, active).map((p) => `translation ${p}`));
+  if (villa.hero.image && active.some((locale) => !villa.hero.imageAlt?.[locale])) {
+    problems.push('hero.imageAlt: provide a description for each active language');
+  }
+  if (villa.sections.area && !villa.storefront && (!villa.area || !villa.property.geo)) {
+    problems.push('sections.area needs both area and property.geo');
+  }
+  if (villa.sections.rates && !villa.storefront && villa.rates.seasons.length === 0) {
+    problems.push('sections.rates needs at least one season in rates.seasons');
+  }
 
   for (const locale of active) {
     if (!options.uiLocales.includes(locale)) {

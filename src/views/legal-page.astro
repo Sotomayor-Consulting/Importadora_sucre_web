@@ -1,6 +1,7 @@
 ---
 /** Legal notice or privacy policy, built from the templates in src/i18n/legal.ts. */
 import { villa } from '../config/index.ts';
+import { listPhotoReferences } from '../config/validate.ts';
 import { frenchSpacing, pagePath, useI18n } from '../i18n/index.ts';
 import { legalTexts } from '../i18n/legal.ts';
 import type { Locale } from '../i18n/locales.ts';
@@ -23,6 +24,8 @@ const parts = (text: string) =>
 const title = kind === 'legal' ? texts.legalTitle : texts.privacyTitle;
 const sections = kind === 'legal' ? texts.legalSections : texts.privacySections;
 const updated = new Intl.DateTimeFormat(bcp47, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${villa.legal.updated}T12:00:00Z`));
+const referencedPhotos = new Set(listPhotoReferences(villa).map(({ file }) => file.toLowerCase()));
+const credits = photoCredits.filter(({ file }) => referencedPhotos.has(file.toLowerCase()));
 ---
 
 <BaseLayout locale={locale} page={kind} title={`${title} · ${villa.property.name}`} description={t(villa.seo.description)}>
@@ -51,11 +54,11 @@ const updated = new Intl.DateTimeFormat(bcp47, { dateStyle: 'long', timeZone: 'U
         ))
       }
       {
-        kind === 'legal' && photoCredits.length > 0 && (
+        kind === 'legal' && credits.length > 0 && (
           <section class="mt-12 border-t border-line pt-8">
             <h2 class="text-[28px]">{texts.creditsHeading}</h2>
             <ul class="mt-4 space-y-2 text-[14.5px] leading-[1.6] text-muted" role="list">
-              {photoCredits.map((c) => (
+              {credits.map((c) => (
                 <li>
                   <a href={c.sourceUrl} class="link" rel="noopener" target="_blank">
                     {c.title ?? c.file}

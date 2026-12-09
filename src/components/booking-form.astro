@@ -5,6 +5,7 @@ import { pagePath, useI18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import Icon from './icon.astro';
 import SectionHeading from './section-heading.astro';
+import QuoteSection from './quote-section.astro';
 
 interface Props {
   locale: Locale;
@@ -12,7 +13,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const { ui, t } = useI18n(locale);
-const { contact, booking, property } = villa;
+const { contact, booking, property, storefront } = villa;
 const max = property.capacity.guests;
 const provider = formEnabled ? booking.provider : 'none';
 
@@ -56,6 +57,7 @@ const mailHref = `mailto:${contact.email}`;
 ---
 
 <section id="booking" class="border-t border-line bg-sand py-[clamp(88px,11vw,150px)]" aria-labelledby="booking-title">
+  {storefront ? <QuoteSection locale={locale} storefront={storefront} /> : (
   <div class="wrap grid gap-12 lg:grid-cols-12 lg:gap-10">
     <div class="lg:col-span-5">
       <SectionHeading
@@ -219,6 +221,7 @@ const mailHref = `mailto:${contact.email}`;
       </div>
     </div>
   </div>
+  )}
 </section>
 
 <script>

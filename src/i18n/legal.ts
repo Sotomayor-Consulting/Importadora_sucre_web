@@ -123,18 +123,18 @@ const en = (f: Facts): LegalTexts => ({
     {
       heading: 'Publisher',
       paragraphs: f.noticeUrl
-        ? [`The legal notice of the publisher of this site is published at: ${f.noticeUrl}`, `Contact: ${f.email}${f.phone ? `, ${f.phone}` : ''}.`]
+        ? [`The legal notice of the publisher of this site is published at: ${f.noticeUrl}`]
         : [
             `${f.publisher}, ${f.address}.${f.companyId ? ` ${f.companyId}.` : ''}`,
-            `Contact: ${f.email}${f.phone ? `, ${f.phone}` : ''}.`,
+            ...[f.email, f.phone].filter(Boolean).map((channel) => `Contact: ${channel}.`),
             `Publication director: ${f.director}.`,
           ],
     },
-    { heading: 'Hosting', paragraphs: [f.host] },
-    {
-      heading: 'Holiday rental',
-      paragraphs: [`${f.villa}, ${f.locality}.${f.registration ? ` Tourist rental registration number: ${f.registration}.` : ''}`],
-    },
+    ...(f.host ? [{ heading: 'Hosting', paragraphs: [f.host] }] : []),
+    ...(f.locality ? [{
+      heading: 'Location',
+      paragraphs: [`${f.villa}, ${f.locality}.${f.registration ? ` Registration number: ${f.registration}.` : ''}`],
+    }] : []),
     {
       heading: 'Intellectual property',
       paragraphs: ['The texts and photos on this site are protected. Any reproduction without written permission is forbidden.'],
@@ -145,29 +145,24 @@ const en = (f: Facts): LegalTexts => ({
     { heading: 'Data controller',
       paragraphs: [
         f.noticeUrl
-          ? `The publisher of this site, identified in its legal notice: ${f.noticeUrl}. Contact: ${f.email}.`
-          : `${f.publisher}, ${f.address}. Contact: ${f.email}.`,
+          ? `The publisher of this site is identified in its legal notice: ${f.noticeUrl}`
+          : `${f.publisher}.`,
       ],
     },
     {
       heading: 'Data collected and purpose',
       paragraphs: [
-        'The booking request form collects your name, email, phone number (optional), dates, number of guests and message.',
-        'This data is only used to answer your request and, if you book, to prepare your stay. Legal basis: steps taken at your request before entering into a contract (GDPR article 6(1)(b)).',
+        'If you contact us, we use your contact details and the contents of your message to respond to your inquiry.',
       ],
     },
     {
       heading: 'Recipients',
       paragraphs: [
         f.formService
-          ? `Your data is read by the owner of the house. The form goes through the ${f.formService} sending service, which forwards your message to us by email.`
-          : 'Your data is read by the owner of the house.',
+          ? `The ${f.formService} service forwards your form submission to the site publisher.`
+          : 'Messages are handled by the site publisher.',
         'If you write to us by WhatsApp or email, those services handle your messages under their own rules.',
       ],
-    },
-    {
-      heading: 'Retention',
-      paragraphs: ['Three years after our last exchange. If you book, contracts and invoices are kept for the period required by law.'],
     },
     {
       heading: 'Cookies and analytics',
@@ -179,7 +174,7 @@ const en = (f: Facts): LegalTexts => ({
     {
       heading: 'Your rights',
       paragraphs: [
-        `You can access, correct or delete your data, object to its use or ask for a copy by writing to ${f.email}.`,
+        ...(f.email ? [`You can contact ${f.email} with questions about your personal data.`] : []),
         'You can also contact the data protection authority of your country.',
       ],
     },
@@ -330,7 +325,59 @@ const de = (f: Facts): LegalTexts => ({
   updated: (d) => `Zuletzt aktualisiert: ${d}`,
 });
 
-const TEMPLATES: Record<Locale, (f: Facts) => LegalTexts> = { fr, en, it, de };
+const es = (f: Facts): LegalTexts => ({
+  legalTitle: 'Aviso legal',
+  legalSections: [
+    {
+      heading: 'Titular del sitio',
+      paragraphs: f.noticeUrl
+        ? [`El aviso legal del titular de este sitio está publicado en: ${f.noticeUrl}`]
+        : [
+            `${f.publisher}, ${f.address}.${f.companyId ? ` ${f.companyId}.` : ''}`,
+            `Responsable de la publicación: ${f.director}.`,
+            ...[f.email, f.phone].filter(Boolean).map((channel) => `Contacto: ${channel}.`),
+          ],
+    },
+    ...(f.host ? [{ heading: 'Alojamiento web', paragraphs: [f.host] }] : []),
+    {
+      heading: 'Propiedad intelectual',
+      paragraphs: ['Los textos y las imágenes están sujetos a los derechos de sus titulares.'],
+    },
+  ],
+  privacyTitle: 'Política de privacidad',
+  privacySections: [
+    {
+      heading: 'Responsable del tratamiento',
+      paragraphs: [f.noticeUrl ? `El titular del sitio se identifica en su aviso legal: ${f.noticeUrl}` : `${f.publisher}.`],
+    },
+    {
+      heading: 'Datos de contacto',
+      paragraphs: [
+        'Si te pones en contacto con nosotros, utilizamos tus datos de contacto y el contenido de tu mensaje para responder a tu consulta.',
+        ...(f.formService ? [`El servicio ${f.formService} remite el formulario al titular del sitio.`] : []),
+        'Si utilizas WhatsApp o el correo electrónico, estos servicios tratan tus mensajes de acuerdo con sus propias políticas.',
+      ],
+    },
+    {
+      heading: 'Cookies y datos técnicos',
+      paragraphs: [
+        'Este sitio no utiliza cookies, herramientas de análisis ni publicidad. Las fuentes se alojan en el propio sitio.',
+        'El proveedor de alojamiento puede registrar datos técnicos, como la dirección IP y la página solicitada, para mantener la seguridad del servicio.',
+      ],
+    },
+    {
+      heading: 'Consultas sobre tus datos',
+      paragraphs: [
+        ...(f.email ? [`Puedes escribir a ${f.email} si tienes preguntas sobre tus datos personales.`] : []),
+        'También puedes consultar a la autoridad de protección de datos de tu país.',
+      ],
+    },
+  ],
+  creditsHeading: 'Créditos de imágenes',
+  updated: (date) => `Última actualización: ${date}`,
+});
+
+const TEMPLATES: Record<Locale, (f: Facts) => LegalTexts> = { fr, en, it, de, es };
 
 /** Shown where the owner has not filled in a legal detail yet. */
 const TO_COMPLETE: Record<Locale, string> = {
@@ -338,6 +385,7 @@ const TO_COMPLETE: Record<Locale, string> = {
   en: '[to complete]',
   it: '[da completare]',
   de: '[zu ergänzen]',
+  es: '[por completar]',
 };
 
 export function legalTexts(locale: Locale, villa: Villa, t: (field: Villa['property']['tagline'] | undefined) => string): LegalTexts {
@@ -352,9 +400,11 @@ export function legalTexts(locale: Locale, villa: Villa, t: (field: Villa['prope
     director: legal.publicationDirector.trim() || todo,
     email: contact.email,
     phone: contact.phone,
-    host: `${legal.hostingProvider.name}, ${legal.hostingProvider.address}, ${legal.hostingProvider.website}`,
+    host: legal.hostingProvider
+      ? `${legal.hostingProvider.name}, ${legal.hostingProvider.address}, ${legal.hostingProvider.website}`
+      : '',
     villa: property.name,
-    locality: `${property.address.postalCode} ${property.address.locality}`,
+    locality: property.address ? `${property.address.postalCode} ${property.address.locality}` : '',
     registration: property.registrationNumber,
     formService: booking.key ? PROVIDERS[booking.provider] : '',
     noticeUrl: legal.noticeUrl,

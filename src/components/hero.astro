@@ -1,48 +1,126 @@
 ---
-import { Image } from 'astro:assets';
 import { villa } from '../config/index.ts';
 import { useI18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
-import { photo } from '../lib/photos.ts';
 import BookingBar from './booking-bar.astro';
-import RichTitle from './rich-title.astro';
 import TrustLine from './trust-line.astro';
+import SectionImage from './section-image.astro';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
-const { t } = useI18n(locale);
+const { t, ui } = useI18n(locale);
 const { hero } = villa;
+const hasBooking = villa.sections.booking;
+const videos = import.meta.glob<string>('/src/assets/videos/*.mp4', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+  caseSensitive: false,
+});
+const video = hero.video && videos[`/src/assets/videos/${hero.video}`];
+if (hero.video && !video) throw new Error(`hero.video: "${hero.video}" is not in src/assets/videos/`);
+const hasMedia = Boolean(hero.image || video);
 ---
 
-<section class="hero relative px-3 pt-3 sm:px-[22px] sm:pt-[22px]" aria-labelledby="hero-title">
-  <div class="hero-photo relative overflow-hidden rounded-[18px] sm:rounded-[22px]">
-    <Image
-      src={photo(hero.image)}
+<section class="hero relative" aria-labelledby="hero-title">
+  <div class:list={['hero-photo relative overflow-hidden rounded-b-2xl sm:rounded-b-3xl', !hasMedia && 'hero-no-photo bg-sand', video && 'bg-sand']}>
+    {hero.image && <SectionImage
+      image={hero.image}
       alt={t(hero.imageAlt)}
       widths={[640, 960, 1280, 1600, 2000, 2400]}
       sizes="calc(100vw - 44px)"
       priority
-      class="absolute inset-0 h-full w-full object-cover"
-      style="object-position: center 30%;"
-    />
-    <div class="hero-shade absolute inset-0" aria-hidden="true"></div>
-    <div class="hero-text absolute inset-x-0 z-[2] px-6 text-white sm:px-[58px]">
+      class="absolute inset-0 h-full w-full object-contain object-center"
+    />}
+    {video && (
+      <video
+        data-hero-video={video}
+        muted
+        loop
+        playsinline
+        preload="none"
+        aria-hidden="true"
+        class="absolute inset-0 h-full w-full object-cover"
+        hidden
+      ></video>
+    )}
+    {hasMedia && <div class:list={['hero-shade absolute inset-0', video && 'hero-shade-video']} aria-hidden="true"></div>}
+    <div class:list={['hero-text absolute inset-x-0 z-[2] px-6 sm:px-[58px]', hasMedia ? 'text-white' : 'text-ink']}>
       <p class="text-[12px] font-semibold uppercase tracking-[0.12em] opacity-95 sm:text-[14px]">{t(hero.eyebrow)}</p>
-      <h1 id="hero-title" class="mt-[10px] text-[clamp(44px,6.6vw,88px)] leading-[1]">
-        <RichTitle text={t(hero.title)} />
+      <h1 id="hero-title" class="mt-[10px] text-[clamp(34px,6.6vw,88px)] leading-[1.05]">
+        {t(hero.title)}
       </h1>
+      {!hasBooking && villa.sections.house && (
+        <a href="#house" class="btn btn-accent mt-8">{t(villa.house.navLabel)}</a>
+      )}
     </div>
+    {video && (
+      <button
+        type="button"
+        class="btn btn-ghost absolute right-6 top-24 z-[3] border-line bg-surface !px-4 !py-2 !text-[13px] sm:right-10"
+        data-hero-video-toggle
+        data-play-label={ui.heroVideo.play}
+        data-pause-label={ui.heroVideo.pause}
+        hidden
+      >{ui.heroVideo.play}</button>
+    )}
   </div>
-  <div class="bar-slot relative z-[3] mx-auto sm:px-[58px]">
-    <BookingBar locale={locale} />
-  </div>
-  <div class="mx-auto sm:px-[58px]">
-    <TrustLine locale={locale} />
-  </div>
+  {hasBooking && (
+    <div class="bar-slot relative z-[3] mx-auto sm:px-[58px]">
+      <BookingBar locale={locale} />
+    </div>
+  )}
+  {hasBooking && (villa.storefront || villa.rates.seasons.length > 0) && (
+    <div class="mx-auto sm:px-[58px]">
+      <TrustLine locale={locale} />
+    </div>
+  )}
 </section>
+
+<script>
+  const video = document.querySelector<HTMLVideoElement>('[data-hero-video]');
+  const toggle = document.querySelector<HTMLButtonElement>('[data-hero-video-toggle]');
+  const source = video?.dataset.heroVideo;
+
+  if (video && toggle && source) {
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const syncLabel = () => {
+      const label = video.paused ? toggle.dataset.playLabel : toggle.dataset.pauseLabel;
+      if (label) toggle.textContent = label;
+    };
+    const play = async () => {
+      if (!video.hasAttribute('src')) video.src = source;
+      try {
+        await video.play();
+      } catch {
+        syncLabel();
+      }
+    };
+
+    video.addEventListener('playing', () => {
+      video.hidden = false;
+      syncLabel();
+    });
+    video.addEventListener('pause', syncLabel);
+    video.addEventListener('error', () => {
+      video.hidden = true;
+      toggle.hidden = true;
+    });
+    toggle.addEventListener('click', () => {
+      if (video.paused) void play();
+      else video.pause();
+    });
+    reducedMotion.addEventListener('change', (event) => {
+      if (event.matches) video.pause();
+    });
+
+    toggle.hidden = false;
+    if (!reducedMotion.matches) void play();
+  }
+</script>
 
 <style>
   .hero-photo {
@@ -86,5 +164,25 @@ const { hero } = villa;
       margin-top: -64px;
       padding-inline: 12px;
     }
+  }
+
+  .hero-shade-video {
+    background: linear-gradient(180deg, transparent 20%, rgb(20 16 12 / 0.8) 100%);
+  }
+
+  .hero-no-photo {
+    height: auto;
+  }
+
+  .hero-no-photo .hero-text {
+    position: relative;
+    bottom: auto;
+    padding-block: clamp(144px, 18vw, 240px) clamp(72px, 10vw, 130px);
+    text-align: center;
+    text-shadow: none;
+  }
+
+  .hero-no-photo .hero-text :global(em) {
+    color: var(--rt-accent-ink);
   }
 </style>

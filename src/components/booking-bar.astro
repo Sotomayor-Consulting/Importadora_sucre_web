@@ -8,13 +8,30 @@ interface Props {
 }
 
 const { locale } = Astro.props;
-const { ui } = useI18n(locale);
+const { ui, t } = useI18n(locale);
+const { storefront, sections } = villa;
 const max = villa.property.capacity.guests;
 const guestOptions = Array.from({ length: max }, (_, i) => i + 1);
 const target = villa.features.calendar && villa.sections.availability ? '#availability' : '#booking';
 ---
 
-<form
+{storefront ? (
+  <nav class="bar" aria-label={t(storefront.quote.eyebrow)} data-booking-bar>
+    {sections.house && <a class="bar-field" href="#house">
+      <span class="bar-caption">{t(villa.house.eyebrow)}</span>
+      <span class="bar-select">{t(villa.house.navLabel)}</span>
+    </a>}
+    {sections.rates && <a class="bar-field" href="#rates">
+      <span class="bar-caption">{t(storefront.rates.eyebrow)}</span>
+      <span class="bar-select">{t(storefront.rates.navLabel)}</span>
+    </a>}
+    {sections.availability && <a class="bar-field bar-guests" href="#availability">
+      <span class="bar-caption">{t(storefront.availability.eyebrow)}</span>
+      <span class="bar-select">{t(storefront.availability.title)}</span>
+    </a>}
+    <a class="btn btn-accent bar-go" href="#booking">{t(storefront.quote.navLabel)}</a>
+  </nav>
+) : <form
   data-booking-bar
   data-target={target}
   action={pagePath(locale, 'home', '#booking')}
@@ -39,12 +56,12 @@ const target = villa.features.calendar && villa.sections.availability ? '#availa
     </select>
   </label>
   <button type="submit" class="btn btn-accent bar-go">{ui.bar.search}</button>
-</form>
+</form>}
 
 <script>
   import { initBookingBar } from '../scripts/booking-bar.ts';
 
-  document.querySelectorAll<HTMLFormElement>('[data-booking-bar]').forEach(initBookingBar);
+  document.querySelectorAll<HTMLFormElement>('form[data-booking-bar]').forEach(initBookingBar);
 </script>
 
 <style>

@@ -1,0 +1,21 @@
+---
+import { Image } from 'astro:assets';
+import { photo } from '../lib/photos.ts';
+
+interface Props {
+  image: string;
+  alt: string;
+  widths: number[];
+  sizes: string;
+  class: string;
+  priority?: boolean;
+}
+
+const { image, alt, widths, sizes, class: className, priority } = Astro.props;
+---
+
+{image.startsWith('/products/') ? (
+  <img src={image} alt={alt} width="640" height="400" class={className} loading={priority ? 'eager' : 'lazy'} />
+) : (
+  <Image src={photo(image)} alt={alt} widths={widths} sizes={sizes} class={className} priority={priority} />
+)}

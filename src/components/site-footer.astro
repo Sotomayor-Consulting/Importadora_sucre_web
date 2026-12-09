@@ -15,15 +15,23 @@ const { ui, t } = useI18n(locale);
 const { property, contact } = villa;
 const home = (hash: string) => (page === 'home' ? hash : pagePath(locale, 'home', hash));
 const s = villa.sections;
+const { storefront } = villa;
 const year = new Date().getFullYear();
+const hasContact = Boolean(contact.email || contact.phone || contact.whatsapp);
 
 const links = [
   s.house && { href: home('#house'), label: t(villa.house.navLabel) },
-  s.gallery && { href: home('#gallery'), label: ui.nav.gallery },
-  s.area && { href: home('#area'), label: t(villa.area.navLabel) },
-  s.rates && { href: home('#rates'), label: ui.nav.rates },
-  s.reviews && villa.reviews.length > 0 && { href: home('#reviews'), label: ui.nav.reviews },
-  s.booking && { href: home('#booking'), label: ui.nav.book },
+  s.gallery && (storefront || villa.gallery.length > 0) && {
+    href: home('#gallery'), label: t(storefront?.gallery.navLabel) || ui.nav.gallery,
+  },
+  s.area && (storefront || villa.area) && {
+    href: home('#area'), label: t(storefront?.area.navLabel ?? villa.area?.navLabel),
+  },
+  s.rates && { href: home('#rates'), label: t(storefront?.rates.navLabel) || ui.nav.rates },
+  s.reviews && (storefront || villa.reviews.length > 0) && {
+    href: home('#reviews'), label: t(storefront?.reviews.eyebrow) || ui.nav.reviews,
+  },
+  s.booking && { href: home('#booking'), label: t(storefront?.quote.navLabel) || ui.nav.book },
 ].filter((l): l is { href: string; label: string } => Boolean(l));
 ---
 
@@ -31,26 +39,26 @@ const links = [
   <div class="wrap">
     <div class="grid gap-12 md:grid-cols-2 lg:grid-cols-12">
       <div class="lg:col-span-5">
-        <p class="font-serif text-[34px] uppercase leading-none tracking-[0.04em]">{property.name}</p>
+        <p class="font-serif text-[clamp(21px,5vw,34px)] font-bold uppercase leading-none tracking-[0.04em]">{property.name}</p>
         <p class="mt-4 max-w-[380px] text-[15px] leading-[1.6] text-muted">{t(property.tagline)}</p>
-        <address class="mt-6 text-[14px] not-italic leading-[1.7] text-muted">
+        {property.address && <address class="mt-6 text-[14px] not-italic leading-[1.7] text-muted">
           {property.address.street}<br />
           {property.address.postalCode}
           {property.address.locality}, {property.address.region}
-        </address>
+        </address>}
       </div>
 
-      <div class="lg:col-span-3">
+      {hasContact && <div class="lg:col-span-3">
         <h2 class="text-[13px] font-semibold uppercase tracking-[0.14em] text-muted" style="font-family: var(--rt-font-body);">
           {ui.footer.contact}
         </h2>
         <ul class="mt-5 space-y-3 text-[15px]" role="list">
-          <li>
+          {contact.email && <li>
             <a href={`mailto:${contact.email}`} class="inline-flex items-center gap-2 hover:text-accent-ink">
               <Icon name="mail" size={18} />
               {contact.email}
             </a>
-          </li>
+          </li>}
           {
             contact.phone && (
               <li>
@@ -72,7 +80,7 @@ const links = [
             )
           }
         </ul>
-      </div>
+      </div>}
 
       <nav class="lg:col-span-2" aria-label={villa.property.name}>
         <ul class="space-y-3 text-[15px]" role="list">

@@ -6,6 +6,8 @@ import { applyOverlay, type VillaOverlay } from './src/config/overlay.ts';
 import { LOCALE_META } from './src/i18n/locales.ts';
 import { villa as baseVilla } from './villa.config.ts';
 
+import icon from 'astro-icon';
+
 // The hosted demo adds demo/villa.demo.ts (not in the theme package), e.g. its own address.
 const demoFile = new URL('./demo/villa.demo.ts', import.meta.url);
 // A computed specifier: the theme package has no demo/ folder, and the type checker must not look for it.
@@ -27,14 +29,14 @@ export default defineConfig({
     defaultLocale,
     routing: { prefixDefaultLocale: false },
   },
-  integrations: [
-    sitemap({
-      i18n: {
-        defaultLocale,
-        locales: Object.fromEntries(active.map((l) => [l, LOCALE_META[l].bcp47])),
-      },
-    }),
-  ],
+  integrations: [sitemap({
+    i18n: {
+      defaultLocale,
+      locales: Object.fromEntries(active.map((l) => [l, LOCALE_META[l].bcp47])),
+    },
+  }), icon({
+      iconDir: "src/assets/icons",
+    })],
   vite: {
     plugins: [tailwindcss()],
   },

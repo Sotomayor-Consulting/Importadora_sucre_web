@@ -4,6 +4,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 export const en: UiStrings = {
   skipToContent: 'Skip to content',
+  heroVideo: { play: 'Play video', pause: 'Pause video' },
   nav: {
     gallery: 'Gallery',
     rates: 'Rates',
@@ -142,7 +143,7 @@ export const en: UiStrings = {
   },
   notFound: {
     title: 'Page not found',
-    text: 'This page does not exist, or no longer does. The house is still waiting for you.',
+    text: 'This page may have moved or no longer exists.',
     back: 'Back to the home page',
   },
   common: {

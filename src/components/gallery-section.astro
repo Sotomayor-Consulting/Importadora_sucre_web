@@ -1,11 +1,12 @@
 ---
-import { getImage, Image } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import { villa } from '../config/index.ts';
 import { useI18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { photo } from '../lib/photos.ts';
 import Icon from './icon.astro';
 import SectionHeading from './section-heading.astro';
+import SectionImage from './section-image.astro';
 
 interface Props {
   locale: Locale;
@@ -13,18 +14,31 @@ interface Props {
 
 const { locale } = Astro.props;
 const { ui, t } = useI18n(locale);
-const total = villa.gallery.length;
+const section = villa.storefront?.gallery;
 
+const images = section ? section.items.flatMap(({ photo: catalogPhoto, illustration }) => {
+  if (catalogPhoto) return [catalogPhoto];
+  if (!illustration) return [];
+  return [{ image: `/products/${illustration.name}.svg`, alt: illustration.alt }];
+}) : villa.gallery;
 const items = await Promise.all(
-  villa.gallery.map(async (g) => {
-    const large = await getImage({ src: photo(g.image), width: 2000, format: 'webp', quality: 82 });
-    return { ...g, alt: t(g.alt), large: large.src };
+  images.map(async ({ image, alt }) => {
+    if (image.startsWith('/products/')) return { image, alt: t(alt), large: image };
+    const source = photo(image);
+    const large = await getImage({ src: source, width: Math.min(source.width, 2000), format: 'webp', quality: 82 });
+    return { image, alt: t(alt), large: large.src };
   }),
 );
+const total = items.length;
 ---
 
 <section id="gallery" class="wrap pb-[clamp(88px,11vw,150px)]" aria-labelledby="gallery-title">
-  <SectionHeading id="gallery-title" eyebrow={ui.sections.gallery.eyebrow} title={ui.sections.gallery.title} />
+  <SectionHeading
+    id="gallery-title"
+    eyebrow={section ? t(section.eyebrow) : ui.sections.gallery.eyebrow}
+    title={section ? t(section.title) : ui.sections.gallery.title}
+    intro={t(section?.intro)}
+  />
 
   <ul class="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3" role="list" data-gallery>
     {
@@ -37,12 +51,12 @@ const items = await Promise.all(
             data-alt={item.alt}
             aria-label={ui.gallery.open(i + 1, total)}
           >
-            <Image
-              src={photo(item.image)}
+            <SectionImage
+              image={item.image}
               alt={item.alt}
               widths={[360, 540, 720, 960]}
               sizes="(min-width: 1024px) 31vw, 48vw"
-              class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              class={`${section ? 'aspect-[4/5]' : 'aspect-[4/3]'} w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]`}
             />
           </a>
         </li>
@@ -50,7 +64,7 @@ const items = await Promise.all(
     }
   </ul>
 
-  <dialog class="lightbox" aria-label={ui.gallery.dialogLabel} data-lightbox>
+  <dialog class="lightbox" aria-label={section ? t(section.title) : ui.gallery.dialogLabel} data-lightbox>
     <div class="flex h-full flex-col">
       <div class="flex items-center justify-between px-5 py-4 text-[14px] sm:px-8">
         <span data-counter aria-live="polite"></span>

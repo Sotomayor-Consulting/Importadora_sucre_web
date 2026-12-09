@@ -73,8 +73,8 @@ export const villa = defineVilla({
       en: 'Supplies for the textile industry',
     },
     title: {
-      es: 'Importadora *Sucre*',
-      en: 'Importadora *Sucre*',
+      es: 'Importadora Sucre',
+      en: 'Importadora Sucre',
     },
   },
 

@@ -63,7 +63,6 @@ export const villa = defineVilla({
   },
   hero: {
     video: 'video_hero.mp4',
-    image: 'fondo_portada.png',
     imageAlt: {
       es: 'Logotipo de Importadora Sucre',
       en: 'Importadora Sucre logo',
